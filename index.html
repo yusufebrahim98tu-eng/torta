@@ -123,8 +123,8 @@
                         <p class="text-[11px] text-slate-500 font-semibold">إدارة تورتة السكر • الشريكين</p>
                     </div>
                 </div>
-                <button onclick="resetDemoData()" title="استعادة البيانات الافتراضية" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition text-sm">
-                    ↻
+                <button onclick="resetDemoData()" title="تفريغ كل البيانات والبدء من الصفر" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition text-[11px] font-black">
+                    ↻ تصفير
                 </button>
             </div>
 
@@ -1609,14 +1609,7 @@
                     }
                 }
             },
-            rawItems: [
-                { id: 1, name: 'عجينة سكر (بيضاء وملونة)', unit: 'كجم', stock: 0, minStock: 2, costPerUnit: 0 },
-                { id: 2, name: 'دقيق اسبونج + محسن', unit: 'كجم', stock: 0, minStock: 2, costPerUnit: 0 },
-                { id: 3, name: 'شوكولاتة وكريمة حشو', unit: 'كجم', stock: 0, minStock: 2, costPerUnit: 0 },
-                { id: 4, name: 'علب وبوردات مقاس 20', unit: 'طقم', stock: 0, minStock: 3, costPerUnit: 0 },
-                { id: 5, name: 'علب وبوردات مقاس 24', unit: 'طقم', stock: 0, minStock: 3, costPerUnit: 0 },
-                { id: 6, name: 'علب وبوردات مقاس 28', unit: 'طقم', stock: 0, minStock: 3, costPerUnit: 0 }
-            ],
+            rawItems: [],
             recipes: [
                 {
                     id: 1,
@@ -1624,12 +1617,7 @@
                     size: 'صغير (20 سم)',
                     packagingCost: 0,
                     overheadCost: 0,
-                    items: [
-                        { rawItemId: 1, qty: 0.75 },
-                        { rawItemId: 2, qty: 0.4 },
-                        { rawItemId: 3, qty: 0.3 },
-                        { rawItemId: 4, qty: 1 }
-                    ]
+                    items: []
                 },
                 {
                     id: 2,
@@ -1637,12 +1625,7 @@
                     size: 'وسط (24 سم)',
                     packagingCost: 0,
                     overheadCost: 0,
-                    items: [
-                        { rawItemId: 1, qty: 1.2 },
-                        { rawItemId: 2, qty: 0.6 },
-                        { rawItemId: 3, qty: 0.45 },
-                        { rawItemId: 5, qty: 1 }
-                    ]
+                    items: []
                 },
                 {
                     id: 3,
@@ -1650,12 +1633,7 @@
                     size: 'كبير (28 سم)',
                     packagingCost: 0,
                     overheadCost: 0,
-                    items: [
-                        { rawItemId: 1, qty: 1.8 },
-                        { rawItemId: 2, qty: 0.9 },
-                        { rawItemId: 3, qty: 0.7 },
-                        { rawItemId: 6, qty: 1 }
-                    ]
+                    items: []
                 }
             ],
             leads: [],
@@ -1699,8 +1677,16 @@
             };
         }
 
+        const CLEAN_START_VERSION_KEY = 'torta_clean_start_v3';
+
         function loadData() {
             try {
+                // تفريغ أي بيانات تجريبية سابقة مخزنة في المتصفح لبدء تجربة نظيفة
+                if (!localStorage.getItem(CLEAN_START_VERSION_KEY)) {
+                    localStorage.removeItem('torta_app_local_cache');
+                    localStorage.setItem(CLEAN_START_VERSION_KEY, '1');
+                    return JSON.parse(JSON.stringify(defaultData));
+                }
                 const localSaved = localStorage.getItem('torta_app_local_cache');
                 if (localSaved) {
                     return mergeWithDefaultData(JSON.parse(localSaved));
