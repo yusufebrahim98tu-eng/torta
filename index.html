@@ -1603,11 +1603,13 @@
 
         function loadData() {
             try {
-                // تفريغ أي بيانات تجريبية سابقة مخزنة في المتصفح لبدء تجربة نظيفة
+                // تفريغ أي بيانات تجريبية سابقة مخزنة في المتصفح مرة واحدة فقط
                 if (!localStorage.getItem(CLEAN_START_VERSION_KEY)) {
                     localStorage.removeItem('torta_app_local_cache');
                     localStorage.setItem(CLEAN_START_VERSION_KEY, '1');
-                    return JSON.parse(JSON.stringify(defaultData));
+                    const freshData = JSON.parse(JSON.stringify(defaultData));
+                    localStorage.setItem('torta_app_local_cache', JSON.stringify(freshData));
+                    return freshData;
                 }
                 const localSaved = localStorage.getItem('torta_app_local_cache');
                 if (localSaved) {
@@ -1616,7 +1618,11 @@
             } catch (e) {
                 console.warn('Local cache read skipped:', e);
             }
-            return JSON.parse(JSON.stringify(defaultData));
+            const fallbackData = JSON.parse(JSON.stringify(defaultData));
+            try {
+                localStorage.setItem('torta_app_local_cache', JSON.stringify(fallbackData));
+            } catch (e) {}
+            return fallbackData;
         }
 
         function saveData() {
