@@ -46,6 +46,39 @@
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
+    <!-- شاشة تسجيل الدخول عند فتح السيستم -->
+    <div id="login-screen" class="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border border-slate-200 w-full max-w-md p-7 sm:p-8 shadow-2xl space-y-6">
+            <div class="text-center space-y-1.5">
+                <div class="w-14 h-14 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-2xl mx-auto font-black shadow-lg shadow-rose-600/30">🎂</div>
+                <h1 class="text-2xl font-black text-slate-900 pt-1">تورتة — تسجيل الدخول</h1>
+                <p class="text-xs text-slate-500 font-semibold">أدخل اسم المستخدم وكلمة المرور للدخول إلى النظام</p>
+            </div>
+
+            <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">اسم المستخدم (Username)</label>
+                    <input id="login-username" type="text" required autocomplete="username" placeholder="مثال: admin" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-rose-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1.5">كلمة المرور (Password)</label>
+                    <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-rose-500">
+                </div>
+
+                <div id="login-error-msg" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-black text-rose-700 text-center"></div>
+
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-lg shadow-rose-600/20 transition">
+                    دخول للنظام ←
+                </button>
+            </form>
+
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-[11px] text-slate-600 space-y-1">
+                <div class="font-black text-slate-800">بيانات الدخول الافتراضية للمدير:</div>
+                <div>• اسم المستخدم: <span class="font-black text-rose-600">admin</span> | كلمة المرور: <span class="font-black text-rose-600">1234</span></div>
+            </div>
+        </div>
+    </div>
+
     <!-- زر فتح القائمة الجانبية في شاشات الموبايل والتابلت -->
     <header class="lg:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <div class="flex items-center gap-2.5">
@@ -131,11 +164,24 @@
                 <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
                     <span class="flex items-center gap-2.5">⚙️ <span>إعدادات المقاسات والتسلسل</span></span>
                 </button>
+
+                <button data-tab="users" onclick="switchTab('users')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+                    <span class="flex items-center gap-2.5">🔐 <span>المستخدمون والصلاحيات</span></span>
+                </button>
             </nav>
         </div>
 
-        <!-- حالة الحفظ السحابي والمزامنة أسفل القائمة -->
-        <div class="p-4 border-t border-slate-100 bg-slate-50/70">
+        <!-- حالة الحفظ السحابي والمستخدم الحالي أسفل القائمة -->
+        <div class="p-4 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200">
+                <div class="min-w-0">
+                    <div id="sidebar-current-user-name" class="text-xs font-black text-slate-900 truncate">—</div>
+                    <div id="sidebar-current-user-role" class="text-[10px] font-bold text-rose-600 truncate">—</div>
+                </div>
+                <button onclick="logoutUser()" title="تسجيل الخروج" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-black shrink-0 transition">
+                    خروج
+                </button>
+            </div>
             <div id="cloud-status-card" class="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-right transition">
                 <div id="cloud-status-title" class="text-xs font-black text-amber-900">⏳ جاري الاتصال بقاعدة البيانات...</div>
                 <div id="cloud-status-sub" class="text-[11px] text-amber-700 mt-0.5">يتم تجهيز المزامنة السحابية بين الأجهزة</div>
@@ -899,55 +945,100 @@
             </div>
         </section>
 
-        <!-- 12. إعدادات المقاسات والقوائم وتسلسل الأوردرات -->
-        <section id="tab-settings" class="tab-panel hidden space-y-6">
-            <div>
-                <h2 class="text-2xl font-black text-slate-900">إعدادات المقاسات والقوائم وتسلسل الأوردرات</h2>
-                <p class="text-xs text-slate-500 mt-0.5">إضافة أو حذف المقاسات، مصادر الرسائل، حالات المتابعة، وضبط ترقيم الأوردرات حسب المقاس والتاريخ</p>
+        <!-- 13. إدارة المستخدمين والصلاحيات -->
+        <section id="tab-users" class="tab-panel hidden space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-900">إدارة المستخدمين والصلاحيات</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">إضافة حسابات الشركاء أو الموظفين وتحديد الشاشات المسموح لكل مستخدم بالوصول إليها</p>
+                </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-sm font-black text-slate-900">🔢 تسلسل أرقام الأوردرات (حسب المقاس + تاريخ اليوم)</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">مثال على الكود الناتج: <span id="seq-sample-code" class="font-black text-rose-600">M24-261209-01</span></p>
-                    </div>
-                    <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                        <input id="seq-include-date" type="checkbox" onchange="updateSequenceSettings()" class="rounded border-slate-300 text-rose-600">
-                        <span>تضمين تاريخ اليوم في كود الأوردر</span>
-                    </label>
-                </div>
-
-                <div id="sequence-size-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+            <!-- التابات الفرعية: المستخدمون / مصفوفة الصلاحيات -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-2 shadow-sm inline-flex flex-wrap gap-2">
+                <button id="subtab-btn-users-list" onclick="switchUsersSubTab('list')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-black transition">
+                    👥 إضافة وإدارة المستخدمين
+                </button>
+                <button id="subtab-btn-users-perms" onclick="switchUsersSubTab('permissions')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-black transition">
+                    🛡️ مصفوفة الصلاحيات للشاشات
+                </button>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-                    <h3 class="text-sm font-black text-slate-900">المقاسات المتاحة</h3>
-                    <div class="flex gap-2">
-                        <input id="new-size-input" type="text" placeholder="مثال: كبير (28 سم)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
-                        <button onclick="addSettingItem('sizes', 'new-size-input')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-black">إضافة</button>
-                    </div>
-                    <div id="settings-sizes-list" class="space-y-1.5 text-xs"></div>
+            <!-- التابة الفرعية الأولى: إضافة وإدارة المستخدمين -->
+            <div id="users-subtab-list" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <h3 id="user-form-title" class="text-sm font-black text-slate-900 border-b border-slate-100 pb-3">+ إضافة مستخدم جديد</h3>
+                    <form onsubmit="submitUserAccount(event)" class="space-y-3.5">
+                        <input id="user-edit-id" type="hidden" value="">
+                        <div>
+                            <label class="block text-xs font-black text-slate-700 mb-1">الاسم الكامل للمستخدم</label>
+                            <input id="user-fullname-input" type="text" required placeholder="مثال: أحمد إبراهيم" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-slate-700 mb-1">اسم المستخدم للدخول (Username)</label>
+                            <input id="user-username-input" type="text" required placeholder="مثال: ahmed" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-slate-700 mb-1">كلمة المرور (Password)</label>
+                            <input id="user-password-input" type="text" required placeholder="مثال: 123456" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-slate-700 mb-1">الدور / المسمى الوظيفي</label>
+                            <select id="user-role-input" onchange="applyRolePresetToForm(this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                                <option value="مدير النظام (صلاحيات كاملة)">مدير النظام (صلاحيات كاملة)</option>
+                                <option value="شريك">شريك</option>
+                                <option value="مبيعات وخدمة عملاء">مبيعات وخدمة عملاء</option>
+                                <option value="شيف / مسؤول إنتاج ومخزن">شيف / مسؤول إنتاج ومخزن</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            <button type="submit" id="user-form-submit-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition">
+                                حفظ المستخدم
+                            </button>
+                            <button type="button" id="user-form-cancel-btn" onclick="resetUserForm()" class="hidden py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                                إلغاء
+                            </button>
+                        </div>
+                    </form>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-                    <h3 class="text-sm font-black text-slate-900">مصادر الرسائل</h3>
-                    <div class="flex gap-2">
-                        <input id="new-channel-input" type="text" placeholder="مثال: سناب شات" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
-                        <button onclick="addSettingItem('channels', 'new-channel-input')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-black">إضافة</button>
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-600">
+                                <th class="p-3.5">الاسم الكامل</th>
+                                <th class="p-3.5">اسم الدخول وكلمة المرور</th>
+                                <th class="p-3.5">الدور الوظيفي</th>
+                                <th class="p-3.5">عدد الصلاحيات</th>
+                                <th class="p-3.5">الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- التابة الفرعية الثانية: مصفوفة الصلاحيات لكل مستخدم -->
+            <div id="users-subtab-permissions" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-3">
+                        <label class="text-xs font-black text-slate-800">اختر المستخدم لتعديل صلاحياته:</label>
+                        <select id="perm-user-select" onchange="renderUserPermissionsMatrix()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-black text-slate-900 min-w-[220px]"></select>
                     </div>
-                    <div id="settings-channels-list" class="space-y-1.5 text-xs"></div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="toggleAllPermissionsForSelectedUser(true)" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-black">
+                            ✓ تحديد كل الصلاحيات
+                        </button>
+                        <button type="button" onclick="toggleAllPermissionsForSelectedUser(false)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                            إلغاء الكل
+                        </button>
+                        <button type="button" onclick="saveSelectedUserPermissions()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-sm">
+                            💾 حفظ الصلاحيات
+                        </button>
+                    </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-                    <h3 class="text-sm font-black text-slate-900">حالات متابعة العميل</h3>
-                    <div class="flex gap-2">
-                        <input id="new-status-input" type="text" placeholder="مثال: حجز مبدئي" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
-                        <button onclick="addSettingItem('leadStatuses', 'new-status-input')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-black">إضافة</button>
-                    </div>
-                    <div id="settings-statuses-list" class="space-y-1.5 text-xs"></div>
-                </div>
+                <div id="permissions-checkboxes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
             </div>
         </section>
     </main>
@@ -1452,8 +1543,36 @@
         const todayStr = formatDateISO(nowDate);
         const tomorrowStr = formatDateISO(new Date(nowDate.getTime() + 86400000));
 
+        // قائمة الشاشات والصلاحيات المتاحة في النظام
+        const ALL_SYSTEM_PERMISSIONS = [
+            { key: 'dashboard', label: '📊 لوحة القيادة والأرباح' },
+            { key: 'leads', label: '💬 الليدز والعملاء (CRM)' },
+            { key: 'customers', label: '👑 سجل العملاء الفعليين' },
+            { key: 'offers', label: '🎁 العروض والحملات' },
+            { key: 'orders', label: '📦 الأوردرات والتوصيل' },
+            { key: 'production', label: '🧾 مستندات إنتاج وتكلفة الأوردرات' },
+            { key: 'composite', label: '🧩 الأصناف المركبة (الاستاندر)' },
+            { key: 'purchases', label: '🛒 المشتريات والموردين' },
+            { key: 'inventory', label: '🏪 الأصناف الخام والمخزن' },
+            { key: 'calculator', label: '🧮 حاسبة المقاسات والتسعير' },
+            { key: 'expenses', label: '💸 المصاريف وحساب الشريكين' },
+            { key: 'settings', label: '⚙️ إعدادات المقاسات والتسلسل' },
+            { key: 'users', label: '🔐 إدارة المستخدمين والصلاحيات' }
+        ];
+
         // البيانات الافتراضية الجاهزة للتجربة والعمل الفوري
         const defaultData = {
+            users: [
+                {
+                    id: 1,
+                    fullName: 'يوسف إبراهيم (المدير)',
+                    username: 'admin',
+                    password: '1234',
+                    role: 'مدير النظام (صلاحيات كاملة)',
+                    isAdmin: true,
+                    permissions: ALL_SYSTEM_PERMISSIONS.map(p => p.key)
+                }
+            ],
             settings: {
                 sizes: ['صغير (20 سم)', 'وسط (24 سم)', 'كبير (28 سم)'],
                 channels: ['إعلان فيسبوك', 'واتساب مباشر', 'إنستجرام', 'تيك توك', 'ترشيح عميل'],
@@ -1636,13 +1755,18 @@
         let activeCustomerProfileKey = null;
         let lastCreatedOrder = null;
         let convertingLeadId = null;
+        let loggedInUserId = null;
 
         function mergeWithDefaultData(parsed) {
             const base = JSON.parse(JSON.stringify(defaultData));
             if (!parsed || typeof parsed !== 'object') return base;
+            const mergedUsers = Array.isArray(parsed.users) && parsed.users.length > 0
+                ? parsed.users
+                : base.users;
             return {
                 ...base,
                 ...parsed,
+                users: mergedUsers,
                 customerProfiles: parsed.customerProfiles || base.customerProfiles,
                 settings: {
                     ...base.settings,
@@ -1656,10 +1780,23 @@
         }
 
         function loadData() {
+            try {
+                const localSaved = localStorage.getItem('torta_app_local_cache');
+                if (localSaved) {
+                    return mergeWithDefaultData(JSON.parse(localSaved));
+                }
+            } catch (e) {
+                console.warn('Local cache read skipped:', e);
+            }
             return JSON.parse(JSON.stringify(defaultData));
         }
 
         function saveData() {
+            try {
+                localStorage.setItem('torta_app_local_cache', JSON.stringify(appData));
+            } catch (e) {
+                console.warn('Local cache write skipped:', e);
+            }
             if (typeof window.persistStateToCloud === 'function') {
                 window.persistStateToCloud(appData);
             }
@@ -1671,16 +1808,338 @@
 
         window.applyRemoteAppData = function (remoteParsed) {
             appData = mergeWithDefaultData(remoteParsed);
+            try {
+                localStorage.setItem('torta_app_local_cache', JSON.stringify(appData));
+            } catch (e) {}
             if (!appData.recipes.some(r => r.id === selectedRecipeId)) {
                 selectedRecipeId = appData.recipes[0]?.id || null;
             }
+            applyCurrentUserPermissionsUI();
             refreshAllViews();
         };
+
+        // --- نظام تسجيل الدخول والصلاحيات ---
+        function getLoggedInUser() {
+            if (!loggedInUserId) return null;
+            return (appData.users || []).find(u => String(u.id) === String(loggedInUserId)) || null;
+        }
+
+        function hasUserPermission(tabKey) {
+            const user = getLoggedInUser();
+            if (!user) return false;
+            if (user.isAdmin) return true;
+            return Array.isArray(user.permissions) && user.permissions.includes(tabKey);
+        }
+
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            const uname = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
+            const pass = (document.getElementById('login-password')?.value || '').trim();
+            const errEl = document.getElementById('login-error-msg');
+
+            const matched = (appData.users || []).find(
+                u => String(u.username || '').trim().toLowerCase() === uname && String(u.password || '').trim() === pass
+            );
+
+            if (!matched) {
+                if (errEl) {
+                    errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (errEl) errEl.classList.add('hidden');
+            loggedInUserId = matched.id;
+            try {
+                sessionStorage.setItem('torta_logged_user_id', String(matched.id));
+            } catch (err) {}
+
+            document.getElementById('login-screen')?.classList.add('hidden');
+            applyCurrentUserPermissionsUI();
+
+            const firstAllowed = ALL_SYSTEM_PERMISSIONS.find(p => hasUserPermission(p.key));
+            switchTab(firstAllowed ? firstAllowed.key : 'dashboard');
+            showToast(`أهلاً بك يا ${matched.fullName}`);
+        }
+
+        function logoutUser() {
+            loggedInUserId = null;
+            try {
+                sessionStorage.removeItem('torta_logged_user_id');
+            } catch (err) {}
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-error-msg')?.classList.add('hidden');
+            document.getElementById('login-screen')?.classList.remove('hidden');
+        }
+
+        function applyCurrentUserPermissionsUI() {
+            const user = getLoggedInUser();
+            if (!user) return;
+
+            const nameEl = document.getElementById('sidebar-current-user-name');
+            const roleEl = document.getElementById('sidebar-current-user-role');
+            if (nameEl) nameEl.textContent = user.fullName;
+            if (roleEl) roleEl.textContent = user.role;
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const tabKey = btn.getAttribute('data-tab');
+                if (hasUserPermission(tabKey)) {
+                    btn.classList.remove('hidden');
+                } else {
+                    btn.classList.add('hidden');
+                }
+            });
+        }
+
+        function switchUsersSubTab(sub) {
+            const listWrap = document.getElementById('users-subtab-list');
+            const permWrap = document.getElementById('users-subtab-permissions');
+            const btnList = document.getElementById('subtab-btn-users-list');
+            const btnPerm = document.getElementById('subtab-btn-users-perms');
+
+            if (sub === 'permissions') {
+                listWrap?.classList.add('hidden');
+                permWrap?.classList.remove('hidden');
+                if (btnList) btnList.className = 'px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-black transition';
+                if (btnPerm) btnPerm.className = 'px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-black transition';
+                populatePermissionsUserDropdown();
+                renderUserPermissionsMatrix();
+            } else {
+                permWrap?.classList.add('hidden');
+                listWrap?.classList.remove('hidden');
+                if (btnList) btnList.className = 'px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-black transition';
+                if (btnPerm) btnPerm.className = 'px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-black transition';
+            }
+        }
+
+        function getPresetPermissionsByRole(role) {
+            if (role.includes('مدير النظام')) {
+                return ALL_SYSTEM_PERMISSIONS.map(p => p.key);
+            }
+            if (role.includes('شريك')) {
+                return ['dashboard', 'leads', 'customers', 'offers', 'orders', 'production', 'composite', 'purchases', 'inventory', 'calculator', 'expenses'];
+            }
+            if (role.includes('مبيعات')) {
+                return ['leads', 'customers', 'offers', 'orders', 'calculator'];
+            }
+            return ['orders', 'production', 'composite', 'inventory'];
+        }
+
+        function submitUserAccount(e) {
+            e.preventDefault();
+            const editId = document.getElementById('user-edit-id')?.value;
+            const fullName = document.getElementById('user-fullname-input').value.trim();
+            const username = document.getElementById('user-username-input').value.trim();
+            const password = document.getElementById('user-password-input').value.trim();
+            const role = document.getElementById('user-role-input').value;
+
+            const duplicate = (appData.users || []).find(
+                u => String(u.username || '').toLowerCase() === username.toLowerCase() && String(u.id) !== String(editId)
+            );
+            if (duplicate) {
+                showToast('اسم المستخدم هذا مسجل بالفعل، اختر اسماً آخر', 'error');
+                return;
+            }
+
+            if (editId) {
+                const idx = appData.users.findIndex(u => String(u.id) === String(editId));
+                if (idx !== -1) {
+                    appData.users[idx] = {
+                        ...appData.users[idx],
+                        fullName,
+                        username,
+                        password,
+                        role,
+                        isAdmin: role.includes('مدير النظام') || Boolean(appData.users[idx].isAdmin)
+                    };
+                }
+                showToast('تم تحديث بيانات المستخدم بنجاح');
+            } else {
+                const presetPerms = getPresetPermissionsByRole(role);
+                appData.users.push({
+                    id: Date.now(),
+                    fullName,
+                    username,
+                    password,
+                    role,
+                    isAdmin: role.includes('مدير النظام'),
+                    permissions: presetPerms
+                });
+                showToast('تمت إضافة المستخدم وتعيين صلاحياته الافتراضية');
+            }
+
+            saveData();
+            resetUserForm();
+            applyCurrentUserPermissionsUI();
+            renderUsersManagement();
+        }
+
+        function editUserAccount(userId) {
+            const u = (appData.users || []).find(x => x.id === userId);
+            if (!u) return;
+            document.getElementById('user-edit-id').value = u.id;
+            document.getElementById('user-form-title').textContent = `تعديل بيانات: ${u.fullName}`;
+            document.getElementById('user-fullname-input').value = u.fullName;
+            document.getElementById('user-username-input').value = u.username;
+            document.getElementById('user-password-input').value = u.password;
+            document.getElementById('user-role-input').value = u.role;
+            document.getElementById('user-form-submit-btn').textContent = 'حفظ التعديلات';
+            document.getElementById('user-form-cancel-btn')?.classList.remove('hidden');
+        }
+
+        function resetUserForm() {
+            document.getElementById('user-edit-id').value = '';
+            document.getElementById('user-form-title').textContent = '+ إضافة مستخدم جديد';
+            document.getElementById('user-fullname-input').value = '';
+            document.getElementById('user-username-input').value = '';
+            document.getElementById('user-password-input').value = '';
+            document.getElementById('user-form-submit-btn').textContent = 'حفظ المستخدم';
+            document.getElementById('user-form-cancel-btn')?.classList.add('hidden');
+        }
+
+        function deleteUserAccount(userId) {
+            const target = (appData.users || []).find(u => u.id === userId);
+            if (!target) return;
+            if (target.isAdmin) {
+                showToast('لا يمكن حذف حساب مدير النظام الرئيسي', 'error');
+                return;
+            }
+            if (String(target.id) === String(loggedInUserId)) {
+                showToast('لا يمكنك حذف حسابك أثناء تسجيل الدخول به', 'error');
+                return;
+            }
+            appData.users = appData.users.filter(u => u.id !== userId);
+            saveData();
+            renderUsersManagement();
+            showToast('تم حذف المستخدم');
+        }
+
+        function openPermissionsForSpecificUser(userId) {
+            switchUsersSubTab('permissions');
+            const sel = document.getElementById('perm-user-select');
+            if (sel) {
+                sel.value = String(userId);
+                renderUserPermissionsMatrix();
+            }
+        }
+
+        function renderUsersManagement() {
+            const tbody = document.getElementById('users-table-body');
+            if (!tbody) return;
+            const usersList = appData.users || [];
+
+            tbody.innerHTML = usersList.map(u => {
+                const permsCount = u.isAdmin ? ALL_SYSTEM_PERMISSIONS.length : (u.permissions || []).length;
+                return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="p-3.5">
+                            <div class="font-black text-slate-900">${u.fullName}</div>
+                            ${u.isAdmin ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-black">مدير رئيسي</span>' : ''}
+                        </td>
+                        <td class="p-3.5">
+                            <div class="font-bold text-slate-800">User: <span class="text-rose-600">${u.username}</span></div>
+                            <div class="text-[11px] text-slate-500 font-semibold">Pass: ${u.password}</div>
+                        </td>
+                        <td class="p-3.5 font-bold text-slate-700">${u.role}</td>
+                        <td class="p-3.5">
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-black">
+                                ${permsCount} / ${ALL_SYSTEM_PERMISSIONS.length} شاشة
+                            </span>
+                        </td>
+                        <td class="p-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button onclick="openPermissionsForSpecificUser(${u.id})" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-black">
+                                    🛡️ الصلاحيات
+                                </button>
+                                <button onclick="editUserAccount(${u.id})" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-black">
+                                    ✏️ تعديل
+                                </button>
+                                ${!u.isAdmin ? `<button onclick="deleteUserAccount(${u.id})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-black">حذف</button>` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            populatePermissionsUserDropdown();
+        }
+
+        function populatePermissionsUserDropdown() {
+            const sel = document.getElementById('perm-user-select');
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = (appData.users || []).map(u =>
+                `<option value="${u.id}">${u.fullName} (${u.username})</option>`
+            ).join('');
+            if (prev && (appData.users || []).some(u => String(u.id) === String(prev))) {
+                sel.value = prev;
+            }
+        }
+
+        function renderUserPermissionsMatrix() {
+            const sel = document.getElementById('perm-user-select');
+            const grid = document.getElementById('permissions-checkboxes-grid');
+            if (!sel || !grid) return;
+
+            const user = (appData.users || []).find(u => String(u.id) === String(sel.value));
+            if (!user) return;
+
+            const userPerms = user.isAdmin
+                ? ALL_SYSTEM_PERMISSIONS.map(p => p.key)
+                : (user.permissions || []);
+
+            grid.innerHTML = ALL_SYSTEM_PERMISSIONS.map(perm => {
+                const checked = userPerms.includes(perm.key);
+                const disabledAttr = user.isAdmin ? 'disabled checked' : (checked ? 'checked' : '');
+                return `
+                    <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${checked ? 'bg-rose-50/60 border-rose-200' : 'bg-slate-50 border-slate-200'} cursor-pointer transition">
+                        <span class="text-xs font-black text-slate-800">${perm.label}</span>
+                        <input type="checkbox" class="perm-item-checkbox w-4 h-4 accent-rose-600 rounded" data-perm-key="${perm.key}" ${disabledAttr}>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function toggleAllPermissionsForSelectedUser(state) {
+            const sel = document.getElementById('perm-user-select');
+            const user = (appData.users || []).find(u => String(u.id) === String(sel?.value));
+            if (!user || user.isAdmin) return;
+            document.querySelectorAll('.perm-item-checkbox').forEach(cb => {
+                cb.checked = Boolean(state);
+            });
+        }
+
+        function saveSelectedUserPermissions() {
+            const sel = document.getElementById('perm-user-select');
+            const user = (appData.users || []).find(u => String(u.id) === String(sel?.value));
+            if (!user) return;
+
+            if (user.isAdmin) {
+                showToast('حساب المدير الرئيسي يمتلك كل الصلاحيات تلقائياً');
+                return;
+            }
+
+            const selectedKeys = [];
+            document.querySelectorAll('.perm-item-checkbox').forEach(cb => {
+                if (cb.checked) {
+                    selectedKeys.push(cb.getAttribute('data-perm-key'));
+                }
+            });
+
+            user.permissions = selectedKeys;
+            saveData();
+            applyCurrentUserPermissionsUI();
+            renderUsersManagement();
+            showToast(`تم حفظ صلاحيات المستخدم "${user.fullName}" بنجاح`);
+        }
 
         function resetDemoData() {
             appData = JSON.parse(JSON.stringify(defaultData));
             saveData();
             selectedRecipeId = appData.recipes[0]?.id || null;
+            applyCurrentUserPermissionsUI();
             refreshAllViews();
             showToast('تمت استعادة البيانات الافتراضية ومزامنتها على السحابة');
         }
@@ -1716,12 +2175,21 @@
         }
 
         function switchTab(tabName) {
+            if (loggedInUserId && !hasUserPermission(tabName)) {
+                showToast('عذراً، ليس لديك صلاحية للوصول إلى هذه الشاشة', 'error');
+                return;
+            }
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
             const target = document.getElementById(`tab-${tabName}`);
             if (target) target.classList.remove('hidden');
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                const active = btn.getAttribute('data-tab') === tabName;
+                const key = btn.getAttribute('data-tab');
+                if (!hasUserPermission(key)) {
+                    btn.classList.add('hidden');
+                    return;
+                }
+                const active = key === tabName;
                 btn.className = active
                     ? 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-black bg-rose-50 text-rose-700 border border-rose-200 transition'
                     : 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
@@ -3716,13 +4184,33 @@
             renderInventory();
             renderExpenses();
             renderSettingsSection();
+            renderUsersManagement();
         }
 
         window.addEventListener('DOMContentLoaded', () => {
             const monthSel = document.getElementById('customer-events-month-select');
             if (monthSel) monthSel.value = String(nowDate.getMonth() + 1);
             initCalculator();
-            switchTab('dashboard');
+
+            // استعادة الجلسة الحالية إن وجدت أو إظهار شاشة تسجيل الدخول
+            let savedSessionId = null;
+            try {
+                savedSessionId = sessionStorage.getItem('torta_logged_user_id');
+            } catch (e) {}
+
+            const sessionUser = savedSessionId
+                ? (appData.users || []).find(u => String(u.id) === String(savedSessionId))
+                : null;
+
+            if (sessionUser) {
+                loggedInUserId = sessionUser.id;
+                document.getElementById('login-screen')?.classList.add('hidden');
+                applyCurrentUserPermissionsUI();
+                const firstAllowed = ALL_SYSTEM_PERMISSIONS.find(p => hasUserPermission(p.key));
+                switchTab(firstAllowed ? firstAllowed.key : 'dashboard');
+            } else {
+                document.getElementById('login-screen')?.classList.remove('hidden');
+            }
         });
     </script>
 </body>
