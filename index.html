@@ -1603,27 +1603,27 @@
                 orderSequence: {
                     includeDate: true,
                     bySize: {
-                        'صغير (20 سم)': { prefix: 'S20', nextNum: 2, dailyCounters: {} },
-                        'وسط (24 سم)': { prefix: 'M24', nextNum: 3, dailyCounters: {} },
+                        'صغير (20 سم)': { prefix: 'S20', nextNum: 1, dailyCounters: {} },
+                        'وسط (24 سم)': { prefix: 'M24', nextNum: 1, dailyCounters: {} },
                         'كبير (28 سم)': { prefix: 'L28', nextNum: 1, dailyCounters: {} }
                     }
                 }
             },
             rawItems: [
-                { id: 1, name: 'عجينة سكر (بيضاء وملونة)', unit: 'كجم', stock: 8.5, minStock: 3, costPerUnit: 110 },
-                { id: 2, name: 'دقيق اسبونج + محسن', unit: 'كجم', stock: 6.0, minStock: 2.5, costPerUnit: 65 },
-                { id: 3, name: 'شوكولاتة وكريمة حشو', unit: 'كجم', stock: 5.2, minStock: 2, costPerUnit: 180 },
-                { id: 4, name: 'علب وبوردات مقاس 20', unit: 'طقم', stock: 9, minStock: 4, costPerUnit: 35 },
-                { id: 5, name: 'علب وبوردات مقاس 24', unit: 'طقم', stock: 12, minStock: 4, costPerUnit: 45 },
-                { id: 6, name: 'مجسمات وتفاصيل يدوية إضافية', unit: 'قطعة', stock: 18, minStock: 5, costPerUnit: 40 }
+                { id: 1, name: 'عجينة سكر (بيضاء وملونة)', unit: 'كجم', stock: 0, minStock: 2, costPerUnit: 0 },
+                { id: 2, name: 'دقيق اسبونج + محسن', unit: 'كجم', stock: 0, minStock: 2, costPerUnit: 0 },
+                { id: 3, name: 'شوكولاتة وكريمة حشو', unit: 'كجم', stock: 0, minStock: 2, costPerUnit: 0 },
+                { id: 4, name: 'علب وبوردات مقاس 20', unit: 'طقم', stock: 0, minStock: 3, costPerUnit: 0 },
+                { id: 5, name: 'علب وبوردات مقاس 24', unit: 'طقم', stock: 0, minStock: 3, costPerUnit: 0 },
+                { id: 6, name: 'علب وبوردات مقاس 28', unit: 'طقم', stock: 0, minStock: 3, costPerUnit: 0 }
             ],
             recipes: [
                 {
                     id: 1,
                     name: 'استاندر تورتة صغير (20 سم)',
                     size: 'صغير (20 سم)',
-                    packagingCost: 35,
-                    overheadCost: 25,
+                    packagingCost: 0,
+                    overheadCost: 0,
                     items: [
                         { rawItemId: 1, qty: 0.75 },
                         { rawItemId: 2, qty: 0.4 },
@@ -1635,8 +1635,8 @@
                     id: 2,
                     name: 'استاندر تورتة وسط (24 سم)',
                     size: 'وسط (24 سم)',
-                    packagingCost: 45,
-                    overheadCost: 35,
+                    packagingCost: 0,
+                    overheadCost: 0,
                     items: [
                         { rawItemId: 1, qty: 1.2 },
                         { rawItemId: 2, qty: 0.6 },
@@ -1648,118 +1648,21 @@
                     id: 3,
                     name: 'استاندر تورتة كبير (28 سم)',
                     size: 'كبير (28 سم)',
-                    packagingCost: 60,
-                    overheadCost: 45,
+                    packagingCost: 0,
+                    overheadCost: 0,
                     items: [
                         { rawItemId: 1, qty: 1.8 },
                         { rawItemId: 2, qty: 0.9 },
-                        { rawItemId: 3, qty: 0.7 }
+                        { rawItemId: 3, qty: 0.7 },
+                        { rawItemId: 6, qty: 1 }
                     ]
                 }
             ],
-            leads: [
-                {
-                    id: 1,
-                    name: 'يوسف إبراهيم',
-                    phone: '01024066005',
-                    channel: 'إعلان فيسبوك',
-                    size: 'وسط (24 سم)',
-                    status: 'قيد المتابعة',
-                    design: 'تورتة دورين ألوان باستيل',
-                    reason: 'لسه في مرحلة التسعير والمتابعة'
-                }
-            ],
-            orders: [
-                {
-                    id: 101,
-                    orderCode: 'M24-261209-01',
-                    client: 'نهى إبراهيم',
-                    phone: '01012345678',
-                    date: todayStr,
-                    time: '16:30',
-                    size: 'وسط (24 سم)',
-                    design: 'تورتة أميرات ديزني وردي',
-                    price: 580,
-                    cost: 310,
-                    deposit: 300,
-                    paymentMethod: 'إنستاباي (InstaPay)',
-                    delivery: 'مندوب خاص',
-                    status: 'تم التسليم',
-                    stockDeducted: true,
-                    productionDocSaved: true,
-                    productionDocDate: todayStr,
-                    recipeId: 2,
-                    standardItems: [
-                        { rawItemId: 1, qty: 1.2 },
-                        { rawItemId: 2, qty: 0.6 },
-                        { rawItemId: 3, qty: 0.45 },
-                        { rawItemId: 5, qty: 1 }
-                    ],
-                    extraItems: [],
-                    packagingCost: 45,
-                    overheadCost: 35
-                },
-                {
-                    id: 102,
-                    orderCode: 'S20-261209-01',
-                    client: 'هبة مصطفى',
-                    phone: '01099887766',
-                    date: tomorrowStr,
-                    time: '14:00',
-                    size: 'صغير (20 سم)',
-                    design: 'تورتة خطوبة ذهبي وأبيض',
-                    price: 450,
-                    cost: 0,
-                    deposit: 200,
-                    paymentMethod: 'فودافون كاش',
-                    delivery: 'تطبيق توصيل (أوبر/مرسول)',
-                    status: 'قيد التحضير',
-                    stockDeducted: false,
-                    productionDocSaved: false,
-                    standardItems: [],
-                    extraItems: []
-                },
-                {
-                    id: 103,
-                    orderCode: 'M24-261209-02',
-                    client: 'كريم عادل',
-                    phone: '01123456789',
-                    date: tomorrowStr,
-                    time: '18:00',
-                    size: 'وسط (24 سم)',
-                    design: 'تورتة عيد ميلاد سيارات 3D',
-                    price: 680,
-                    cost: 0,
-                    deposit: 350,
-                    paymentMethod: 'إنستاباي (InstaPay)',
-                    delivery: 'مندوب خاص',
-                    status: 'قيد التحضير',
-                    stockDeducted: false,
-                    productionDocSaved: false,
-                    standardItems: [],
-                    extraItems: []
-                }
-            ],
-            purchases: [
-                { id: 1, date: todayStr, supplier: 'مستلزمات الحلواني', itemId: 1, qty: 10, total: 1100 }
-            ],
-            expenses: [
-                { id: 1, date: todayStr, category: 'إعلانات سوشيال ميديا', desc: 'حملة إعلانية أسبوعية', amount: 250 }
-            ],
-            customerProfiles: {
-                '01012345678': {
-                    notes: 'تفضل تورتات الشخصيات الكرتونية بألوان هادئة والتوصيل في الموعد بدقة',
-                    events: [
-                        { id: 1, title: 'عيد ميلاد ابنتها ليلى', date: `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-18`, note: 'بتحب أميرات ديزني' }
-                    ]
-                },
-                '01099887766': {
-                    notes: 'عميلة مهتمة بتفاصيل التغليف الراقي وحشوة الفستق والشوكولاتة',
-                    events: [
-                        { id: 2, title: 'ذكرى خطوبتها', date: `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-25`, note: 'ألوان ذهبي وأبيض' }
-                    ]
-                }
-            }
+            leads: [],
+            orders: [],
+            purchases: [],
+            expenses: [],
+            customerProfiles: {}
         };
 
         let appData = loadData();
@@ -2158,7 +2061,7 @@
             selectedRecipeId = appData.recipes[0]?.id || null;
             applyCurrentUserPermissionsUI();
             refreshAllViews();
-            showToast('تمت استعادة البيانات الافتراضية ومزامنتها على السحابة');
+            showToast('تم تفريغ البيانات التجريبية وتهيئة النظام للبدء الفعلي');
         }
 
         function showToast(message, type = 'success') {
