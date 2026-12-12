@@ -841,6 +841,7 @@
                             <th class="p-3.5">سعر الوحدة</th>
                             <th class="p-3.5">إجمالي قيمة الرصيد</th>
                             <th class="p-3.5">الحالة</th>
+                            <th class="p-3.5">تعديل</th>
                         </tr>
                     </thead>
                     <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
@@ -1307,6 +1308,47 @@
         </div>
     </div>
 
+    <!-- نافذة تعديل بيانات ورصيد صنف خام -->
+    <div id="modal-edit-raw-item" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border border-slate-200 w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-black text-slate-900">✏️ تعديل صنف خام في المخزن</h3>
+                <button onclick="closeModal('modal-edit-raw-item')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 text-sm font-bold">✕</button>
+            </div>
+            <form onsubmit="submitEditRawItem(event)" class="space-y-3.5">
+                <input id="edit-raw-id" type="hidden" value="">
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">اسم الصنف الخام</label>
+                    <input id="edit-raw-name" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">وحدة القياس</label>
+                        <input id="edit-raw-unit" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">سعر الوحدة (ج.م)</label>
+                        <input id="edit-raw-cost" type="number" step="any" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">الرصيد المتاح</label>
+                        <input id="edit-raw-stock" type="number" step="any" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">حد التنبيه (الحد الأدنى)</label>
+                        <input id="edit-raw-min" type="number" step="any" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-edit-raw-item')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black">حفظ التعديلات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- نافذة تسجيل مصروف أو مسحوبات شريك -->
     <div id="modal-expense" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl border border-slate-200 w-full max-w-md p-6 shadow-2xl space-y-4">
@@ -1422,126 +1464,6 @@
 
     <!-- حاوية الإشعارات الفورية -->
     <div id="toast-container" class="fixed bottom-5 left-5 z-[60] space-y-2 pointer-events-none"></div>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // تهيئة الاتصال السحابي لمزامنة البيانات عبر جميع الأجهزة في الوقت الفعلي
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let cloudDocRef = null;
-        let isApplyingRemoteSnapshot = false;
-
-        function setCloudStatusUI(state, title, sub) {
-            const card = document.getElementById('cloud-status-card');
-            const titleEl = document.getElementById('cloud-status-title');
-            const subEl = document.getElementById('cloud-status-sub');
-            if (!card || !titleEl || !subEl) return;
-
-            titleEl.textContent = title;
-            subEl.textContent = sub;
-
-            if (state === 'connected') {
-                card.className = 'rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-right transition';
-                titleEl.className = 'text-xs font-black text-emerald-900';
-                subEl.className = 'text-[11px] text-emerald-700 mt-0.5';
-            } else if (state === 'error') {
-                card.className = 'rounded-2xl bg-rose-50 border border-rose-200 p-3 text-right transition';
-                titleEl.className = 'text-xs font-black text-rose-900';
-                subEl.className = 'text-[11px] text-rose-700 mt-0.5';
-            } else {
-                card.className = 'rounded-2xl bg-amber-50 border border-amber-200 p-3 text-right transition';
-                titleEl.className = 'text-xs font-black text-amber-900';
-                subEl.className = 'text-[11px] text-amber-700 mt-0.5';
-            }
-        }
-
-        async function initCloudDatabase() {
-            try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    setCloudStatusUI('error', '⚠️ وضع التشغيل غير متصل بالسحابة', 'لم يتم العثور على إعدادات قاعدة البيانات السحابية');
-                    return;
-                }
-
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    currentUser = cred.user;
-                }
-
-                if (!currentUser) {
-                    setCloudStatusUI('error', '⚠️ تعذر تسجيل الدخول السحابي', 'يرجى تحديث الصفحة لإعادة المحاولة');
-                    return;
-                }
-
-                // المسار المشترك لبيانات المشروع بين أجهزة الشريكين
-                cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'torta_workspace', 'main_state');
-
-                onSnapshot(
-                    cloudDocRef,
-                    (snapshot) => {
-                        setCloudStatusUI('connected', '☁️ متصل بالسحابة ومزامن لحظياً', 'كل التعديلات تُحفظ وتظهر على كل الأجهزة');
-                        if (snapshot.exists()) {
-                            const remote = snapshot.data();
-                            if (remote && remote.payloadJson) {
-                                try {
-                                    const parsed = JSON.parse(remote.payloadJson);
-                                    isApplyingRemoteSnapshot = true;
-                                    window.applyRemoteAppData(parsed);
-                                    isApplyingRemoteSnapshot = false;
-                                } catch (parseErr) {
-                                    console.error('Error parsing remote state:', parseErr);
-                                    isApplyingRemoteSnapshot = false;
-                                }
-                            }
-                        } else {
-                            // رفع البيانات الافتراضية الأولية عند فتح قاعدة البيانات لأول مرة
-                            window.persistStateToCloud(window.getAppDataSnapshot());
-                        }
-                    },
-                    (error) => {
-                        console.error('Cloud snapshot error:', error);
-                        setCloudStatusUI('error', '⚠️ تعذرت المزامنة اللحظية', 'تحقق من الاتصال بالإنترنت');
-                    }
-                );
-            } catch (err) {
-                console.error('Cloud init error:', err);
-                setCloudStatusUI('error', '⚠️ خطأ في تهيئة قاعدة البيانات', err.message || 'يرجى المحاولة مرة أخرى');
-            }
-        }
-
-        window.persistStateToCloud = async function (dataObj) {
-            if (!currentUser || !cloudDocRef || isApplyingRemoteSnapshot) return;
-            try {
-                await setDoc(cloudDocRef, {
-                    payloadJson: JSON.stringify(dataObj),
-                    updatedAt: new Date().toISOString(),
-                    updatedBy: currentUser.uid
-                });
-            } catch (err) {
-                console.error('Failed to persist state to cloud:', err);
-                if (typeof window.showToast === 'function') {
-                    window.showToast('حدث خطأ أثناء الحفظ في قاعدة البيانات السحابية', 'error');
-                }
-            }
-        };
-
-        window.addEventListener('DOMContentLoaded', () => {
-            initCloudDatabase();
-        });
-    </script>
 
     <script>
         function formatDateISO(dateObj) {
@@ -3696,22 +3618,59 @@
             showToast('تمت إضافة الصنف الخام للمخزن');
         }
 
+        // فتح نافذة تعديل صنف خام وتعبئة بياناته الحالية
+        function openEditRawItemModal(itemId) {
+            const raw = appData.rawItems.find(r => Number(r.id) === Number(itemId));
+            if (!raw) return;
+            document.getElementById('edit-raw-id').value = raw.id;
+            document.getElementById('edit-raw-name').value = raw.name || '';
+            document.getElementById('edit-raw-unit').value = raw.unit || 'كجم';
+            document.getElementById('edit-raw-cost').value = Number(raw.costPerUnit || 0);
+            document.getElementById('edit-raw-stock').value = Number(raw.stock || 0);
+            document.getElementById('edit-raw-min').value = Number(raw.minStock || 0);
+            openModal('modal-edit-raw-item');
+        }
+
+        // حفظ التعديلات على الصنف الخام وتحديث الحسابات والمخزن
+        function submitEditRawItem(e) {
+            e.preventDefault();
+            const id = Number(document.getElementById('edit-raw-id')?.value);
+            const idx = appData.rawItems.findIndex(r => Number(r.id) === id);
+            if (idx === -1) return;
+
+            appData.rawItems[idx] = {
+                ...appData.rawItems[idx],
+                name: document.getElementById('edit-raw-name').value.trim(),
+                unit: document.getElementById('edit-raw-unit').value.trim() || 'كجم',
+                costPerUnit: Number(document.getElementById('edit-raw-cost').value || 0),
+                stock: Number(document.getElementById('edit-raw-stock').value || 0),
+                minStock: Number(document.getElementById('edit-raw-min').value || 0)
+            };
+
+            saveData();
+            closeModal('modal-edit-raw-item');
+            refreshAllViews();
+            showToast('تم تحديث بيانات الصنف الخام بنجاح');
+        }
+
         function submitPurchase(e) {
             e.preventDefault();
+            const supplier = document.getElementById('purchase-supplier').value.trim();
             const itemId = Number(document.getElementById('purchase-item-id').value);
             const qty = Number(document.getElementById('purchase-qty').value || 0);
             const total = Number(document.getElementById('purchase-total').value || 0);
-            const supplier = document.getElementById('purchase-supplier').value.trim();
             const date = document.getElementById('purchase-date').value || todayStr;
 
             const raw = appData.rawItems.find(r => r.id === itemId);
-            if (!raw || qty <= 0) return;
-
-            const oldVal = Number(raw.stock || 0) * Number(raw.costPerUnit || 0);
-            const newStock = Number((Number(raw.stock || 0) + qty).toFixed(3));
-            raw.stock = newStock;
-            if (newStock > 0) {
-                raw.costPerUnit = Number(((oldVal + total) / newStock).toFixed(2));
+            if (raw && qty > 0) {
+                const oldStock = Number(raw.stock || 0);
+                const oldUnitCost = Number(raw.costPerUnit || 0);
+                const newStock = oldStock + qty;
+                const avgCost = newStock > 0
+                    ? ((oldStock * oldUnitCost) + total) / newStock
+                    : oldUnitCost;
+                raw.stock = Number(newStock.toFixed(3));
+                raw.costPerUnit = Number(avgCost.toFixed(2));
             }
 
             appData.purchases.push({ id: Date.now(), date, supplier, itemId, qty, total });
@@ -3725,6 +3684,10 @@
         function renderInventory() {
             const tbody = document.getElementById('inventory-table-body');
             if (!tbody) return;
+            if (!appData.rawItems.length) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400">لا توجد أصناف خام مسجلة حالياً؛ اضغط "+ إضافة صنف خام جديد"</td></tr>`;
+                return;
+            }
             tbody.innerHTML = appData.rawItems.map(r => {
                 const isLow = Number(r.stock) <= Number(r.minStock);
                 const val = Math.round(Number(r.stock || 0) * Number(r.costPerUnit || 0));
@@ -3740,6 +3703,11 @@
                             ${isLow
                                 ? '<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-black">نواقص / حد الطلب</span>'
                                 : '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black">متوفر</span>'}
+                        </td>
+                        <td class="p-3.5">
+                            <button onclick="openEditRawItemModal(${r.id})" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-black transition">
+                                ✏️ تعديل
+                            </button>
                         </td>
                     </tr>
                 `;
@@ -4118,6 +4086,132 @@
                 document.getElementById('login-screen')?.classList.remove('hidden');
             }
         });
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // تهيئة الاتصال السحابي لمزامنة البيانات عبر جميع الأجهزة في الوقت الفعلي
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let cloudDocRef = null;
+        let isApplyingRemoteSnapshot = false;
+
+        function setCloudStatusUI(state, title, sub) {
+            const card = document.getElementById('cloud-status-card');
+            const titleEl = document.getElementById('cloud-status-title');
+            const subEl = document.getElementById('cloud-status-sub');
+            if (!card || !titleEl || !subEl) return;
+
+            titleEl.textContent = title;
+            subEl.textContent = sub;
+
+            if (state === 'connected') {
+                card.className = 'rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-right transition';
+                titleEl.className = 'text-xs font-black text-emerald-900';
+                subEl.className = 'text-[11px] text-emerald-700 mt-0.5';
+            } else if (state === 'error') {
+                card.className = 'rounded-2xl bg-rose-50 border border-rose-200 p-3 text-right transition';
+                titleEl.className = 'text-xs font-black text-rose-900';
+                subEl.className = 'text-[11px] text-rose-700 mt-0.5';
+            } else {
+                card.className = 'rounded-2xl bg-amber-50 border border-amber-200 p-3 text-right transition';
+                titleEl.className = 'text-xs font-black text-amber-900';
+                subEl.className = 'text-[11px] text-amber-700 mt-0.5';
+            }
+        }
+
+        async function initCloudDatabase() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    setCloudStatusUI('error', '⚠️ وضع التشغيل غير متصل بالسحابة', 'لم يتم العثور على إعدادات قاعدة البيانات السحابية');
+                    return;
+                }
+
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) {
+                    setCloudStatusUI('error', '⚠️ تعذر تسجيل الدخول السحابي', 'يرجى تحديث الصفحة لإعادة المحاولة');
+                    return;
+                }
+
+                // المسار المشترك لبيانات المشروع بين أجهزة الشريكين
+                cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'torta_workspace', 'main_state');
+
+                onSnapshot(
+                    cloudDocRef,
+                    (snapshot) => {
+                        setCloudStatusUI('connected', '☁️ متصل بالسحابة ومزامن لحظياً', 'كل التعديلات تُحفظ وتظهر على كل الأجهزة');
+                        if (snapshot.exists()) {
+                            const remote = snapshot.data();
+                            if (remote && remote.payloadJson) {
+                                try {
+                                    const parsed = JSON.parse(remote.payloadJson);
+                                    isApplyingRemoteSnapshot = true;
+                                    if (typeof window.applyRemoteAppData === 'function') {
+                                        window.applyRemoteAppData(parsed);
+                                    }
+                                    isApplyingRemoteSnapshot = false;
+                                } catch (parseErr) {
+                                    console.error('Error parsing remote state:', parseErr);
+                                    isApplyingRemoteSnapshot = false;
+                                }
+                            }
+                        } else if (typeof window.getAppDataSnapshot === 'function' && typeof window.persistStateToCloud === 'function') {
+                            // رفع البيانات الافتراضية الأولية عند فتح قاعدة البيانات لأول مرة
+                            window.persistStateToCloud(window.getAppDataSnapshot());
+                        }
+                    },
+                    (error) => {
+                        console.error('Cloud snapshot error:', error);
+                        setCloudStatusUI('error', '⚠️ تعذرت المزامنة اللحظية', 'تحقق من الاتصال بالإنترنت');
+                    }
+                );
+            } catch (err) {
+                console.error('Cloud init error:', err);
+                setCloudStatusUI('error', '⚠️ خطأ في تهيئة قاعدة البيانات', err.message || 'يرجى المحاولة مرة أخرى');
+            }
+        }
+
+        window.persistStateToCloud = async function (dataObj) {
+            if (!currentUser || !cloudDocRef || isApplyingRemoteSnapshot) return;
+            try {
+                await setDoc(cloudDocRef, {
+                    payloadJson: JSON.stringify(dataObj),
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: currentUser.uid
+                });
+            } catch (err) {
+                console.error('Failed to persist state to cloud:', err);
+                if (typeof window.showToast === 'function') {
+                    window.showToast('حدث خطأ أثناء الحفظ في قاعدة البيانات السحابية', 'error');
+                }
+            }
+        };
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', () => {
+                initCloudDatabase();
+            });
+        } else {
+            initCloudDatabase();
+        }
     </script>
 </body>
 </html>
